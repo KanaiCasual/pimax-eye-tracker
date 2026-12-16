@@ -12,8 +12,8 @@ This repository holds releases only. The software is proprietary and its source 
 | Dream Air | XR5 | tested |
 | Dream Air SE | XR5 | untested |
 | Crystal Super 8K OLED | XR5 | untested |
-| Crystal Super QLED (50 PPD, 57 PPD, Ultrawide) | VR4 | untested; the eye images come from SRanibro |
-| Crystal | VR4 | untested; the eye images come from SRanibro |
+| Crystal Super QLED (50 PPD, 57 PPD, Ultrawide) | VR4 | 50 PPD: cameras tested; the rest untested |
+| Crystal | VR4 | untested |
 | Crystal Light | none | no eye tracker |
 
 The app tells the headset from its USB IDs. Each headset type keeps its own model, calibration and recordings.
@@ -26,9 +26,9 @@ the headset. Each release lists the file's SHA-256 so you can check the download
 
 ## First start
 
-- **Cameras:** on the XR5 headsets the app reads the eye cameras itself. The first time, it takes the camera connection from
-  your own SRanibro 0.1.11-beta: start SRanibro once and close it again, or choose its `SRanibro.exe` under Advanced. On the
-  VR4 headsets, run SRanibro with HTTP output on (SRanibro: Settings → Output → Enable HTTP output).
+- **Cameras:** the app reads the eye cameras itself. The first time, it takes the camera connection from your own SRanibro
+  0.1.11-beta: start SRanibro once and close it again, or choose its `SRanibro.exe` under Advanced. Close other programs that
+  use the eye cameras (SRanibro, Pimax eye tracking). The infrared lights stay off until you put the headset on.
 - **Model:** record a session in the app and train your model. Until then the app shows the cameras but does not track.
 - **VRCFaceTracking:** install the app's module with the button in the app.
 
