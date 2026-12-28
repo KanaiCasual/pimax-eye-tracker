@@ -28,13 +28,12 @@ the headset. Each release lists the file's SHA-256 so you can check the download
 
 ## First start
 
-- **Cameras:** the app reads the eye cameras itself. The first time, it takes the camera connection from your own SRanibro
-  0.1.11-beta: start SRanibro once and close it again, or choose its `SRanibro.exe` under Advanced. The infrared lights stay
-  off until you put the headset on.
+- **Cameras:** the app reads the eye cameras itself, with no setup and no SRanibro. The infrared lights stay off until you put
+  the headset on.
 - **Pimax's eye tracking:** if Pimax Play's eye runtime is running, it holds the cameras. The app shows **Take over the eye cameras**
   (and asks once by itself): after the Windows administrator prompt it stops Pimax's eye tracking while the app runs and starts it
-  again when the app closes, as SRanibro does. The app itself does not run as administrator. SRanibro, if it has the cameras, is closed
-  the same way. Nothing else is stopped.
+  again when the app closes. The app itself does not run as administrator. SRanibro or Broken Eye, if they have the cameras, are
+  closed the same way. Nothing else is stopped.
 - **Model:** record a session in the app and train your model. Until then the live view shows the camera pictures but the app does
   not track.
 - **VRCFaceTracking:** install the app's module with the button in the app.
