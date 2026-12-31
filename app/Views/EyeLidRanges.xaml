@@ -1,0 +1,40 @@
+<UserControl x:Class="DreamAirEye.Views.EyeLidRanges"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DreamAirEye.Controls"
+             xmlns:local="clr-namespace:DreamAirEye.Views">
+    <!-- Live eyelid response (EyeCalibration.Manual): per eye how open the avatar's eye is now and what the model reads, on a line of the
+         model's reading from 0 to 1 with the points that set fully closed, fully open, where wide starts and where it is full. Off: the
+         calibration's own points; on: the user's, saved in calibration.json and given to the running engine at once. -->
+    <StackPanel>
+        <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,4">
+            <Run Text="Each line is what the model reads for that eye, from 0 (shut) to 1. The round points set where your avatar's eye is fully closed and fully open; the points under the line set where wide starts and where it is full. The"/>
+            <Run Text="tick" Foreground="{StaticResource B.Accent}"/><Run Text=" shows the model's reading now."/>
+        </TextBlock>
+        <c:SettingRow Label="Use manual open / closed points" Description="Off: the points your calibration measured. Your own points are kept when you switch this off."
+                      ToolTip="Makes openness a straight line from closed to open.&#10;&#10;Relaxed and blinking in-between points are not used">
+            <CheckBox x:Name="ManualSwitch" Style="{StaticResource Switch}" AutomationProperties.Name="Use manual open and closed points"/>
+        </c:SettingRow>
+        <c:SettingRow Label="Link left / right" Description="Moving a point on one eye moves the same point on the other eye by as much.">
+            <CheckBox x:Name="LinkSwitch" Style="{StaticResource Switch}" AutomationProperties.Name="Link left and right eyelid points"/>
+        </c:SettingRow>
+        <c:Columns MaxColumns="2" MinColumnWidth="220" Gap="16" Margin="0,8,0,0">
+            <StackPanel>
+                <TextBlock Text="Left eye" Style="{StaticResource T.Strong}" TextWrapping="Wrap"/>
+                <local:EyeLiveBars x:Name="LeftBars" Margin="0,6,0,0"/>
+                <local:EyeLidTrack x:Name="LeftTrack" Margin="0,4,0,0" AutomationProperties.Name="Left eye eyelid points"/>
+                <TextBlock x:Name="LeftText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Right eye" Style="{StaticResource T.Strong}" TextWrapping="Wrap"/>
+                <local:EyeLiveBars x:Name="RightBars" Margin="0,6,0,0"/>
+                <local:EyeLidTrack x:Name="RightTrack" Margin="0,4,0,0" AutomationProperties.Name="Right eye eyelid points"/>
+                <TextBlock x:Name="RightText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            </StackPanel>
+        </c:Columns>
+        <TextBlock x:Name="State" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+        <c:SettingRow Label="Reset to model defaults" Description="Puts your points back on the ones your calibration measured.">
+            <Button x:Name="ResetButton" Content="Reset" AutomationProperties.Name="Reset eyelid points to model defaults"/>
+        </c:SettingRow>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,75 @@
+<Window x:Class="DreamAirEye.Views.PupilMarkerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DreamAirEye.Views"
+        Title="Mark your pupils – Pimax Eye Tracker" Width="1040" Height="800" MinWidth="520" MinHeight="460" ShowInTaskbar="True"
+        Background="{StaticResource B.Window}"
+        FontFamily="{StaticResource F.Text}" FontSize="{StaticResource S.Body}" Foreground="{StaticResource B.Text}"
+        Typography.NumeralAlignment="Tabular"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" SnapsToDevicePixels="True">
+    <!-- The Eye page's Mark your pupils (Model and training): frames of a recording, one at a time, large and unmirrored; the user
+         clicks the pupil (and drags out the iris), or says closed or not visible. Marks go to the recording's labels_manual.json
+         (EyeManualLabels) as they are made; the app's trainer learns the pupil from them. -->
+    <DockPanel x:Name="Root" Margin="20,14,20,16">
+        <TextBlock x:Name="HelpText" DockPanel.Dock="Top" Style="{StaticResource T.Body}" TextWrapping="Wrap"
+                   Text="P pupil: click its centre. I iris: click points on its visible edge; a circle fits them, also where the lid hides it. L lids: click around the eye opening, along the upper lid and back along the lower; Enter or a click on the first point closes it. Drag a point to move it. Backspace removes the last point, Delete clears the shape, K copies the iris and outline from the previous frame of this eye. C closed · N not visible · S skip · A take the hint · ← → or Enter to move · wheel zooms, right-drag moves the image."/>
+
+        <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                <TextBlock Text="Recording" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="SessionBox" MinWidth="200" AutomationProperties.Name="Recording to mark" DisplayMemberPath="Title"/>
+            </StackPanel>
+            <CheckBox x:Name="HardestSwitch" Style="{StaticResource Switch}" Content="Hardest first" Margin="0,0,16,6" VerticalAlignment="Center"
+                      AutomationProperties.Name="Hardest first"
+                      ToolTip="Runs your current model over these frames and puts first the ones it is least sure of or gets most wrong."/>
+            <Border Style="{StaticResource SegmentBar}" Margin="0,0,16,6" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Marking tool">
+                    <RadioButton x:Name="PupilTool" Style="{StaticResource SegmentItem}" Content="Pupil (P)" IsChecked="True" GroupName="PupilMarkerTool"
+                                 AutomationProperties.Name="Pupil tool (P)" ToolTip="A click marks the centre of the pupil (P)."/>
+                    <RadioButton x:Name="IrisTool" Style="{StaticResource SegmentItem}" Content="Iris (I)" GroupName="PupilMarkerTool"
+                                 AutomationProperties.Name="Iris tool (I)" ToolTip="Each click adds a point on the visible edge of the iris; from 3 a circle fits them, from 5 an ellipse (I)."/>
+                    <RadioButton x:Name="LidsTool" Style="{StaticResource SegmentItem}" Content="Lids (L)" GroupName="PupilMarkerTool"
+                                 AutomationProperties.Name="Lids tool (L)" ToolTip="Each click adds a point around the eye opening; Enter or a click on the first point closes the outline (L)."/>
+                </StackPanel>
+            </Border>
+            <CheckBox x:Name="HintsSwitch" Style="{StaticResource Switch}" Content="Hints" IsChecked="True" Margin="0,0,16,6" VerticalAlignment="Center"
+                      AutomationProperties.Name="Hints (H)" ToolTip="Faint guesses: the image finder's circle and, with a model that has one, the model's own pupil (a cross). A takes the model's, else the finder's (H)."/>
+            <TextBlock x:Name="ProgressText" Style="{StaticResource T.Strong}" VerticalAlignment="Center" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
+        </WrapPanel>
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Top" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,6"/>
+
+        <Border x:Name="DoneBox" DockPanel.Dock="Bottom" Style="{StaticResource Notice}" Margin="0,10,0,0" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock x:Name="DoneText" Style="{StaticResource T.Body}" TextWrapping="Wrap" Text="Train again to use your marks."/>
+                <DockPanel x:Name="TrainRow" Margin="0,8,0,0">
+                    <Button x:Name="TrainButton" DockPanel.Dock="Right" Content="{Binding TrainButtonText}" IsEnabled="{Binding CanTrain}" Click="OnTrain" Margin="12,0,0,0"
+                            AutomationProperties.Name="Train or stop training"/>
+                    <TextBlock x:Name="TrainState" Text="{Binding TrainText}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <Button Style="{StaticResource Compact}" Content="← Previous" Click="OnPrevious" Margin="0,0,8,6" AutomationProperties.Name="Previous frame"/>
+            <Button Style="{StaticResource Compact}" Content="Next →" Click="OnNext" Margin="0,0,16,6" AutomationProperties.Name="Next frame"/>
+            <Button Style="{StaticResource Compact}" Content="Closed (C)" Click="OnClosed" Margin="0,0,8,6" AutomationProperties.Name="Eye closed"/>
+            <Button Style="{StaticResource Compact}" Content="Not visible (N)" Click="OnNotVisible" Margin="0,0,8,6" AutomationProperties.Name="Pupil not visible"/>
+            <Button Style="{StaticResource Compact}" Content="Skip (S)" Click="OnSkip" Margin="0,0,8,6" AutomationProperties.Name="Skip this frame"/>
+            <Button Style="{StaticResource Compact}" Content="Copy previous (K)" Click="OnCopy" Margin="0,0,8,6" AutomationProperties.Name="Copy the iris and outline from the previous frame"/>
+            <Button x:Name="AcceptButton" Style="{StaticResource Compact}" Content="Take hint (A)" Click="OnAccept" Margin="0,0,8,6" AutomationProperties.Name="Take the hint"/>
+            <Button x:Name="UndoButton" Style="{StaticResource Compact}" Content="Undo" Click="OnUndo" Margin="0,0,16,6" AutomationProperties.Name="Undo"/>
+            <Button Style="{StaticResource Primary}" Content="Done" Click="OnDone" Margin="0,0,0,6" AutomationProperties.Name="Done marking"/>
+        </WrapPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock x:Name="ToolText" Style="{StaticResource T.Strong}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="FrameText" Style="{StaticResource T.Body}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            <TextBlock x:Name="MarkText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            <TextBlock x:Name="HintText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        </StackPanel>
+
+        <Border Background="Black" CornerRadius="6" ClipToBounds="True" Margin="0,4,0,0">
+            <local:PupilMarkerCanvas x:Name="MarkCanvas" Focusable="True" Cursor="Cross" AutomationProperties.Name="Eye image to mark"/>
+        </Border>
+    </DockPanel>
+</Window>

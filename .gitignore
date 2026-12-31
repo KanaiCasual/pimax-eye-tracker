@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+build/
+.vs/
+*.user
+__pycache__/
+*.pyc
+captures/
+.omc/
+# pictures of real eyes: never publish
+tests/private/

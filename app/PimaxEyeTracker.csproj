@@ -1,0 +1,107 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Pimax Eye Tracker. WPF on .NET Framework 4.8 (in-box on Windows 10 1903+ / 11). One EXE: the payload (the trainer,
+    the VRCFaceTracking module zip) and the ONNX Runtime are embedded and extracted under %LOCALAPPDATA%\DreamAirEye on use.
+    Build with build.ps1 at the repository root.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>PimaxEyeTracker</AssemblyName>
+    <RootNamespace>DreamAirEye</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.7.0</Version>
+    <Product>Pimax Eye Tracker</Product>
+    <Description>Pimax Eye Tracker</Description>
+    <Copyright>Copyright (c) 2026 KanaiCasual. GPL-3.0; parts (c) 2026 Venti FBT LLC.</Copyright>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>embedded</DebugType>
+    <Nullable>disable</Nullable>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <StartupObject>DreamAirEye.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Build-time WinRT metadata for the recording voice (Windows.Media.SpeechSynthesis); nothing is copied to the output. -->
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.22621.3233" />
+    <Reference Include="Microsoft.VisualBasic" /> <!-- Recycle Bin moves (recordings) -->
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" /> <!-- ZipFile: the VRCFT module install (VrcftModule.cs) -->
+    <Reference Include="System.Management" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The VRCFaceTracking module's contract A/B code, module facts and eye-module scan are plain .NET, shared with the module so
+         the app reads its status block and installs it (VrcftModule.cs). -->
+    <Compile Include="..\vrcft\DreamAirEyeModule\EyeShmReader.cs" Link="Eye\Vrcft\EyeShmReader.cs" />
+    <Compile Include="..\vrcft\DreamAirEyeModule\ConflictScan.cs" Link="Eye\Vrcft\ConflictScan.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Eye tracking (app\Eye): ONNX Runtime with its CPU and DirectML providers. The app compiles against the managed API only;
+         nothing lands beside the EXE. The runtime goes into EyeRuntime.zip (below), embedded and extracted on first use by
+         OrtRuntime.cs. DirectML's ORT package stops at 1.24.4, so managed and native are both 1.24.4. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.24.4" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.AI.DirectML" Version="1.15.4" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <!-- ORT's netstandard helpers, under an alias: with System.Memory in plain sight C# 14's span conversions bind array.Reverse()
+         and friends to MemoryExtensions instead of LINQ across the whole app. -->
+    <PackageReference Include="System.Memory" Version="4.5.5" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" Aliases="ortdeps" />
+    <PackageReference Include="System.Buffers" Version="4.5.1" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" Aliases="ortdeps" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" Aliases="ortdeps" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="4.5.3" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" Aliases="ortdeps" />
+  </ItemGroup>
+  <ItemGroup>
+    <EyeRuntimeFile Include="$(PkgMicrosoft_ML_OnnxRuntime_Managed)\lib\netstandard2.0\Microsoft.ML.OnnxRuntime.dll" Name="Microsoft.ML.OnnxRuntime.dll" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)\runtimes\win-x64\native\onnxruntime.dll" Name="onnxruntime.dll" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)\runtimes\win-x64\native\onnxruntime_providers_shared.dll" Name="onnxruntime_providers_shared.dll" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_AI_DirectML)\bin\x64-win\DirectML.dll" Name="DirectML.dll" />
+    <EyeRuntimeFile Include="$(PkgSystem_Memory)\lib\net461\System.Memory.dll" Name="System.Memory.dll" />
+    <EyeRuntimeFile Include="$(PkgSystem_Buffers)\lib\net461\System.Buffers.dll" Name="System.Buffers.dll" />
+    <EyeRuntimeFile Include="$(PkgSystem_Numerics_Vectors)\lib\net46\System.Numerics.Vectors.dll" Name="System.Numerics.Vectors.dll" />
+    <EyeRuntimeFile Include="$(PkgSystem_Runtime_CompilerServices_Unsafe)\lib\net461\System.Runtime.CompilerServices.Unsafe.dll" Name="System.Runtime.CompilerServices.Unsafe.dll" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)\LICENSE" Name="onnxruntime-LICENSE.txt" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)\ThirdPartyNotices.txt" Name="onnxruntime-ThirdPartyNotices.txt" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_AI_DirectML)\LICENSE.txt" Name="DirectML-LICENSE.txt" />
+    <EyeRuntimeFile Include="$(PkgMicrosoft_AI_DirectML)\ThirdPartyNotices.txt" Name="DirectML-ThirdPartyNotices.txt" />
+    <EyeRuntimeFile Include="$(PkgSystem_Memory)\LICENSE.TXT" Name="dotnet-LICENSE.txt" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)EyeRuntime.zip" LogicalName="EyeRuntime.zip" />
+  </ItemGroup>
+  <Target Name="DaeEyeRuntimeZip" BeforeTargets="PrepareForBuild" Inputs="@(EyeRuntimeFile);$(MSBuildThisFileFullPath)" Outputs="$(IntermediateOutputPath)EyeRuntime.zip">
+    <Error Condition="!Exists('%(EyeRuntimeFile.FullPath)')" Text="Eye runtime file missing (NuGet restore?): %(EyeRuntimeFile.FullPath)" />
+    <RemoveDir Directories="$(IntermediateOutputPath)EyeRuntime" />
+    <Copy SourceFiles="@(EyeRuntimeFile)" DestinationFiles="@(EyeRuntimeFile->'$(IntermediateOutputPath)EyeRuntime\%(Name)')" />
+    <ZipDirectory SourceDirectory="$(IntermediateOutputPath)EyeRuntime" DestinationFile="$(IntermediateOutputPath)EyeRuntime.zip" Overwrite="true" />
+  </Target>
+  <!-- The payload, extracted into %LOCALAPPDATA%\DreamAirEye\Runtime-<version> at start (Payload.cs): eye\tools\dae_eye (the
+       trainer, from ..\tools) and eye\vrcft\DreamAirEye-VRCFT.zip (the module, built by build.ps1 into ..\build; left out when
+       it has not been built yet, and the Install button then says it is missing). -->
+  <ItemGroup>
+    <PayloadFile Include="..\LICENSE;..\ATTRIBUTION.txt" Dest="%(Filename)%(Extension)" />
+    <PayloadFile Include="..\licenses\*.txt" Dest="licenses\%(Filename)%(Extension)" />
+    <PayloadFile Include="Fonts\OFL.txt" Dest="licenses\Archivo-OFL.txt" />
+    <PayloadFile Include="..\tools\dae_eye\*.py;..\tools\dae_eye\README.md" Dest="eye\tools\dae_eye\%(Filename)%(Extension)" />
+    <PayloadFile Include="..\build\DreamAirEye-VRCFT.zip" Dest="eye\vrcft\DreamAirEye-VRCFT.zip" Condition="Exists('..\build\DreamAirEye-VRCFT.zip')" />
+    <PayloadFile Include="..\build\DreamAirEye-VRCFT.net7.0.zip" Dest="eye\vrcft\DreamAirEye-VRCFT.net7.0.zip" Condition="Exists('..\build\DreamAirEye-VRCFT.net7.0.zip')" />
+    <PayloadFile Include="..\build\PimaxEyeCamera.exe" Dest="eye\camera\PimaxEyeCamera.exe" Condition="Exists('..\build\PimaxEyeCamera.exe')" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)Payload.zip" LogicalName="Payload.zip" />
+  </ItemGroup>
+  <Target Name="DaePayloadZip" BeforeTargets="PrepareForBuild" Inputs="@(PayloadFile);$(MSBuildThisFileFullPath)" Outputs="$(IntermediateOutputPath)Payload.zip">
+    <RemoveDir Directories="$(IntermediateOutputPath)Payload" />
+    <Copy SourceFiles="@(PayloadFile)" DestinationFiles="@(PayloadFile->'$(IntermediateOutputPath)Payload\%(Dest)')" />
+    <ZipDirectory SourceDirectory="$(IntermediateOutputPath)Payload" DestinationFile="$(IntermediateOutputPath)Payload.zip" Overwrite="true" />
+  </Target>
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Fonts\*.ttf" />
+    <!-- The live view's eye outline network (Eye\EyeOutline.cs). -->
+    <EmbeddedResource Include="Assets\eye_outline.onnx" LogicalName="eye_outline.onnx" />
+  </ItemGroup>
+</Project>

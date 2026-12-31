@@ -1,0 +1,64 @@
+<Window x:Class="DreamAirEye.Views.EyeCropWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DreamAirEye.Views"
+        Title="Camera crop – Pimax Eye Tracker" Width="780" Height="720" MinWidth="460" MinHeight="420" ShowInTaskbar="True"
+        Background="{StaticResource B.Window}"
+        FontFamily="{StaticResource F.Text}" FontSize="{StaticResource S.Body}" Foreground="{StaticResource B.Text}"
+        Typography.NumeralAlignment="Tabular"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" SnapsToDevicePixels="True">
+    <!-- The Eye page's Camera crop (Model and training): both live camera images uncropped, the running model's crop on them, and the
+         crop for the next training (config.json model.crop, EyeCrop): automatic, the whole frame or the user's own rectangles. -->
+    <DockPanel Margin="20,14,20,16">
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource T.Body}" TextWrapping="Wrap"
+                   Text="Which part of each camera image the eye model learns from. A change is used from the next training; the model running now keeps the crop it was trained with."/>
+        <Border DockPanel.Dock="Top" Style="{StaticResource SegmentBar}" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" AutomationProperties.Name="Crop for the next training">
+                <RadioButton x:Name="AutoChoice" Style="{StaticResource SegmentItem}" Content="Automatic" GroupName="EyeCropMode"
+                             ToolTip="The trainer picks the square around your eye from your recordings (the default)."/>
+                <RadioButton x:Name="FullChoice" Style="{StaticResource SegmentItem}" Content="Whole frame" GroupName="EyeCropMode"
+                             ToolTip="The model sees the whole camera image."/>
+                <RadioButton x:Name="CustomChoice" Style="{StaticResource SegmentItem}" Content="Custom" GroupName="EyeCropMode"
+                             ToolTip="Your own rectangle for each eye."/>
+            </StackPanel>
+        </Border>
+        <TextBlock x:Name="ModeText" DockPanel.Dock="Top" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <CheckBox x:Name="SameBoth" DockPanel.Dock="Top" Content="Same for both eyes (mirrored)" Margin="0,8,0,0" HorizontalAlignment="Left"
+                  ToolTip="The cameras see the eyes as mirror images, so a rectangle on one eye is mirrored onto the other."
+                  AutomationProperties.Name="Same crop for both eyes, mirrored"/>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="StatusText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button x:Name="SaveButton" Content="Save" Style="{StaticResource Primary}" Click="OnSave" Margin="0,0,8,0" AutomationProperties.Name="Save the crop for the next training"/>
+                <Button Content="Close" Click="OnClose" IsCancel="True" AutomationProperties.Name="Close"/>
+            </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,12,0,0">
+            <StackPanel>
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Left eye" Style="{StaticResource T.Strong}"/>
+                        <Border Background="Black" CornerRadius="6" Margin="0,6,0,0" HorizontalAlignment="Left" ClipToBounds="True">
+                            <Grid Width="320" Height="320">
+                                <Image x:Name="LeftImage" Stretch="Fill" AutomationProperties.Name="Left eye camera image"/>
+                                <local:EyeCropLayer x:Name="LeftLayer" AutomationProperties.Name="Left eye crop"/>
+                                <TextBlock x:Name="LeftNoImage" Text="No image" Style="{StaticResource T.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Margin="8,0,0,0">
+                        <TextBlock Text="Right eye" Style="{StaticResource T.Strong}"/>
+                        <Border Background="Black" CornerRadius="6" Margin="0,6,0,0" HorizontalAlignment="Left" ClipToBounds="True">
+                            <Grid Width="320" Height="320">
+                                <Image x:Name="RightImage" Stretch="Fill" AutomationProperties.Name="Right eye camera image"/>
+                                <local:EyeCropLayer x:Name="RightLayer" AutomationProperties.Name="Right eye crop"/>
+                                <TextBlock x:Name="RightNoImage" Text="No image" Style="{StaticResource T.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </UniformGrid>
+                <TextBlock x:Name="LegendText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

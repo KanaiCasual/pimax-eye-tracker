@@ -1,0 +1,66 @@
+{
+  "major": 1,
+  "minor": 0,
+  "size": 256,
+  "seq": 8,
+  "flags": 2047,
+  "engine": 1,
+  "writerPid": 4242,
+  "frame": 123456789,
+  "heartbeatMs": 9876543210,
+  "sampleQpc": 1234567890123,
+  "qpcFrequency": 10000000,
+  "leftGaze": [
+    0.25,
+    -0.125
+  ],
+  "rightGaze": [
+    0.3,
+    -0.1
+  ],
+  "openness": [
+    0.9,
+    0.85
+  ],
+  "wide": [
+    0.1,
+    0.2
+  ],
+  "squint": [
+    0.05,
+    0.0
+  ],
+  "pupil": [
+    0.5,
+    0.25
+  ],
+  "pupilMm": [
+    null,
+    4.5
+  ],
+  "browUp": [
+    0.3,
+    0.35
+  ],
+  "browDown": [
+    0.0,
+    0.1
+  ],
+  "vergence": 2.5,
+  "confidence": [
+    0.95,
+    0.9
+  ],
+  "leftDir": [
+    0.24,
+    -0.12,
+    -0.96
+  ],
+  "rightDir": [
+    0.29,
+    -0.1,
+    -0.95
+  ],
+  "typeKey": "DreamAir",
+  "_note": "Contract A v1.0 test vector (design \u00a710). Floats are f32; null = NaN (quiet NaN 0x7FC00000). Bytes 172-199 and 232-255 are zero; typeKey is NUL-padded UTF-8 at 200."
+}

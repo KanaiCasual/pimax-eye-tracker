@@ -1,0 +1,82 @@
+<UserControl x:Class="DreamAirEye.Views.EyeCalibrationSections"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DreamAirEye.Controls"
+             x:Name="Root">
+    <!-- The recording categories (EyeCategories) and the check report: DataContext is EyeHost.Training (EyeTraining). Each category is one
+         quick training in the headset (Record), a short check of the live model (Check), and its newest recording can be left out of training
+         (Leave out); what a category measures goes into this headset type's calibration.json. -->
+    <StackPanel>
+        <ItemsControl x:Name="Rows" Focusable="False" AutomationProperties.Name="Recording categories">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <c:SettingRow Label="{Binding Name}" Description="{Binding Description}">
+                            <WrapPanel HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding Last}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Content="Record" Click="OnStart" Tag="{Binding Id}" Margin="0,0,4,0"
+                                        IsEnabled="{Binding DataContext.CanStartSection, ElementName=Root}"
+                                        ToolTip="A quick training of this category in the headset: its prompts, kept for the next training."
+                                        AutomationProperties.Name="{Binding Name, StringFormat=Record {0}}"/>
+                                <Button Content="Check" Click="OnCheck" Tag="{Binding Id}" Margin="0,0,4,0"
+                                        Visibility="{Binding CanCheck, Converter={StaticResource Visible}}"
+                                        IsEnabled="{Binding DataContext.CanStartSection, ElementName=Root}"
+                                        ToolTip="A few seconds in the headset: is this being tracked, pass or fail. Nothing is kept."
+                                        AutomationProperties.Name="{Binding Name, StringFormat=Check {0}}"/>
+                                <Button Content="{Binding IgnoreText}" Click="OnIgnore" Tag="{Binding Id}"
+                                        Visibility="{Binding HasLatest, Converter={StaticResource Visible}}"
+                                        ToolTip="Leaves the newest recording of this category out of training.&#10;&#10;The recording is kept; click again to use it.&#10;Train again afterwards."
+                                        AutomationProperties.Name="{Binding Name, StringFormat=Leave out or use again the newest recording of {0}}"/>
+                            </WrapPanel>
+                        </c:SettingRow>
+                        <TextBlock Text="{Binding Check}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,4" HorizontalAlignment="Right"
+                                   Visibility="{Binding Check, Converter={StaticResource Visible}}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- The check report: one category or all of them, then each category's newest result with what was measured and what to do. -->
+        <StackPanel x:Name="Report" Margin="0,12,0,0">
+            <TextBlock x:Name="ReportTitle" Text="Check report" Style="{StaticResource T.Strong}"/>
+            <c:SettingRow Label="Check the tracking" Description="A short pass or fail check in the headset."
+                           ToolTip="A few seconds per category, judged on what the eyes are sent as.&#10;&#10;Nothing is kept for training&#10;Needs a model; after recording more, train first">
+                <WrapPanel HorizontalAlignment="Right">
+                    <ComboBox x:Name="CheckTarget" MinWidth="200" Margin="0,0,6,0" DisplayMemberPath="Name" SelectedValuePath="Id" AutomationProperties.Name="Category to check"/>
+                    <Button Content="Run check" Click="OnRunCheck" IsEnabled="{Binding CanStartSection}" AutomationProperties.Name="Run the check"/>
+                </WrapPanel>
+            </c:SettingRow>
+            <ItemsControl x:Name="Results" Focusable="False" AutomationProperties.Name="Check results">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,0,0,6">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding When}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Verdict}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Details}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="12,0,0,0"
+                                       Visibility="{Binding Details, Converter={StaticResource Visible}}"/>
+                            <TextBlock Text="{Binding Hint}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="12,0,0,0" Foreground="{StaticResource B.Text}"
+                                       Visibility="{Binding Hint, Converter={StaticResource Visible}}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <ContentControl x:Name="SessionNotice" Focusable="False">
+            <Border Style="{StaticResource Notice}" Margin="0,6,0,0" Visibility="{Binding SessionText, Converter={StaticResource Visible}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Stop" Click="OnStop" Margin="8,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding SessionRunning, Converter={StaticResource Visible}}" AutomationProperties.Name="Stop the calibration"/>
+                    <Button DockPanel.Dock="Right" Content="Pause" Click="OnPause" Margin="8,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding SessionCanPause, Converter={StaticResource Visible}}" AutomationProperties.Name="Pause the calibration"/>
+                    <Button DockPanel.Dock="Right" Content="Continue" Click="OnContinue" Margin="8,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding SessionWaiting, Converter={StaticResource Visible}}" AutomationProperties.Name="Continue the calibration"/>
+                    <TextBlock Text="{Binding SessionText}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+        </ContentControl>
+    </StackPanel>
+</UserControl>

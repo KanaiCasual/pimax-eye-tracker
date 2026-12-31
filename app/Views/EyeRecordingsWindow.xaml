@@ -1,0 +1,53 @@
+<Window x:Class="DreamAirEye.Views.EyeRecordingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Recordings – Pimax Eye Tracker" Width="720" Height="560" MinWidth="460" MinHeight="320" ShowInTaskbar="True"
+        Background="{StaticResource B.Window}"
+        FontFamily="{StaticResource F.Text}" FontSize="{StaticResource S.Body}" Foreground="{StaticResource B.Text}"
+        Typography.NumeralAlignment="Tabular"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" SnapsToDevicePixels="True">
+    <!-- The Eye page's Recordings > Manage (Model and training): this headset type's recordings, newest first, to delete ones that
+         went wrong (to the Recycle Bin, EyeTraining.DeleteRecordings); the next training then replaces the model. -->
+    <DockPanel Margin="20,14,20,16">
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource T.Body}" TextWrapping="Wrap"
+                   Text="Your recordings and quick trainings for this headset type, newest first. A recording that went wrong: tick it and delete it, or, when only one category of it was bad, untick that category under it and the recording stays but training leaves that category out. Then train again: the next training replaces the current model. Deleted recordings go to the Recycle Bin. Ones stopped before the end are never used for training."/>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="StatusText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button x:Name="IncompleteButton" Content="Select incomplete" Click="OnSelectIncomplete" Margin="0,0,8,0" AutomationProperties.Name="Select the incomplete recordings"/>
+                <Button x:Name="DeleteButton" Content="Delete selected…" Style="{StaticResource Danger}" Click="OnDelete" Margin="0,0,8,0" AutomationProperties.Name="Delete the selected recordings"/>
+                <Button Content="Close" Click="OnClose" IsCancel="True" AutomationProperties.Name="Close"/>
+            </WrapPanel>
+        </StackPanel>
+        <Border Margin="0,12,0,0" Background="{StaticResource B.Surface}" BorderBrush="{StaticResource B.Border}" BorderThickness="1" CornerRadius="6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ItemsControl x:Name="Items" Margin="12,8" AutomationProperties.Name="Recordings">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,6">
+                                <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Info.Title}">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="{Binding Info.Title}" Style="{StaticResource T.Strong}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Info.Details}" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </CheckBox>
+                                <!-- What training learns from this recording: untick a category that went wrong. -->
+                                <StackPanel Margin="24,2,0,0" Visibility="{Binding HasToggles, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="Used for training:" Style="{StaticResource T.Caption}"/>
+                                    <ItemsControl ItemsSource="{Binding Toggles}" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding Used}" Margin="0,2,12,2" AutomationProperties.Name="{Binding Name, StringFormat=Train on {0}}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
+</Window>

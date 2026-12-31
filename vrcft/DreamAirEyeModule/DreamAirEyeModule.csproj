@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The app Eye Tracking, a VRCFaceTracking module. Built by build-module.ps1 against the user's installed VRCFT:
+       VRCFT_DIR = VRCFT's install folder, VRCFT_TFM = its target framework. VRCFT's assemblies are referenced with
+       Private=false and never copied or shipped (VRCFaceTracking is Apache-2.0; the app bundles none of it). -->
+  <PropertyGroup>
+    <TargetFramework>$(VRCFT_TFM)</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DreamAirEyeModule</AssemblyName>
+    <RootNamespace>DreamAirEyeModule</RootNamespace>
+    <Version>1.0.0</Version>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <PlatformTarget>x64</PlatformTarget>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);CS1701;CS1702;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="VRCFaceTracking.Core">
+      <HintPath>$(VRCFT_DIR)\VRCFaceTracking.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- VRCFT 6 has a separate SDK assembly; VRCFT 5.x has the SDK inside Core. -->
+    <Reference Include="VRCFaceTracking.SDK" Condition="Exists('$(VRCFT_DIR)\VRCFaceTracking.SDK.dll')">
+      <HintPath>$(VRCFT_DIR)\VRCFaceTracking.SDK.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Abstractions" Condition="Exists('$(VRCFT_DIR)\Microsoft.Extensions.Logging.Abstractions.dll')">
+      <HintPath>$(VRCFT_DIR)\Microsoft.Extensions.Logging.Abstractions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(VRCFT_DIR)\Microsoft.Extensions.Logging.Abstractions.dll')">
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="7.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="module.json" />
+  </ItemGroup>
+</Project>

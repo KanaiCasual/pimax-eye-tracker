@@ -1,0 +1,98 @@
+<UserControl x:Class="DreamAirEye.Views.EyeLiveView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DreamAirEye.Controls"
+             xmlns:local="clr-namespace:DreamAirEye.Views">
+    <!-- What the eye tracking engine is doing (EyeLiveTap snapshots, about 30 a second while shown), after the Dream Air Eye
+         Tracking app's live view: the images the network is given (the right eye shown unmirrored), per eye its openness, squint,
+         wide and gaze confidence (the XR4: openness and squeeze) and the model's eyebrows (dimmed while Send eyebrows is off),
+         each eye's gaze as the model gives it and as sent, the combined gaze,
+         the outlier gate's events, rates; optional overlays on the model input (pupil found in the image, the model's own pupil when
+         it has one, the model's gaze arrow and openness), an optional 3D headset and, on its own switch, an occlusion heatmap. -->
+    <StackPanel>
+        <WrapPanel Margin="0,0,0,8">
+            <Border Style="{StaticResource SegmentBar}" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Eye images">
+                    <RadioButton x:Name="ShowInput" Style="{StaticResource SegmentItem}" Content="Model input" IsChecked="True" GroupName="EyeLiveImages"
+                                 ToolTip="Shows what the network is given.&#10;&#10;Each camera image scaled down (with the app's own models, the eye's part)&#10;The model gets the right eye mirrored&#10;Shown here the way the camera sees it"/>
+                    <RadioButton x:Name="ShowCamera" Style="{StaticResource SegmentItem}" Content="Camera" GroupName="EyeLiveImages"
+                                 ToolTip="Camera images directly from the Dream Air's EyeChip."/>
+                </StackPanel>
+            </Border>
+            <ToggleButton x:Name="View3DToggle" Style="{StaticResource DetailsToggle}" Content="3D view" Margin="0,0,8,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="3D view of the eyes" ToolTip="Shows what the model reads from your eyes as a 3D headset.&#10;&#10;Purple: your left eye; teal: your right; white: both combined&#10;The sliders compare where each eye points; a small gap is normal&#10;Red brackets: the model is unsure of an open eye&#10;An empty lens: no eye seen&#10;The pupil is a middle size while the app isn't measuring it"/>
+            <ToggleButton x:Name="OverlaysToggle" Style="{StaticResource DetailsToggle}" Content="Overlays" Margin="0,0,8,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="Overlays on the model input" ToolTip="{x:Static local:EyeLiveView.OverlayHelp}"/>
+            <ToggleButton x:Name="HeatmapToggle" Style="{StaticResource DetailsToggle}" Content="Heatmap" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
+                          AutomationProperties.Name="Heatmap on the model input" ToolTip="{x:Static local:EyeLiveView.HeatmapHelp}"/>
+            <Border x:Name="HeatmapKindBar" Style="{StaticResource SegmentBar}" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Heatmap of">
+                    <RadioButton x:Name="HeatGaze" Style="{StaticResource SegmentItem}" Content="Gaze" IsChecked="True" GroupName="EyeLiveHeat"
+                                 ToolTip="Heatmap: how far the model's gaze moves when that part of the image is greyed out."/>
+                    <RadioButton x:Name="HeatOpen" Style="{StaticResource SegmentItem}" Content="Openness" GroupName="EyeLiveHeat"
+                                 ToolTip="Heatmap: how far the model's openness moves when that part of the image is greyed out."/>
+                </StackPanel>
+            </Border>
+        </WrapPanel>
+        <TextBlock x:Name="LiveState" Style="{StaticResource T.Body}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+
+        <c:Columns x:Name="Tiles" MaxColumns="3" MinColumnWidth="150" Gap="16" Margin="0,8,0,0">
+            <StackPanel>
+                <TextBlock x:Name="LeftTitle" Text="Left eye" Style="{StaticResource T.Strong}" TextWrapping="Wrap"/>
+                <Border Background="Black" CornerRadius="6" Margin="0,6,0,0" HorizontalAlignment="Left" ClipToBounds="True">
+                    <Grid ToolTip="{x:Static local:EyeLiveView.OverlayHelp}" ToolTipService.IsEnabled="False" x:Name="LeftImageGrid">
+                        <Image x:Name="LeftImage" Stretch="Uniform" MaxHeight="240" HorizontalAlignment="Left" AutomationProperties.Name="Left eye image"/>
+                        <local:EyeOverlayLayer x:Name="LeftOverlay" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="LeftNoImage" Text="No image" Style="{StaticResource T.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+                <local:EyeLiveBars x:Name="LeftBars" Margin="0,8,0,0"/>
+                <TextBlock x:Name="LeftText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock x:Name="RightTitle" Text="Right eye" Style="{StaticResource T.Strong}" TextWrapping="Wrap"/>
+                <Border Background="Black" CornerRadius="6" Margin="0,6,0,0" HorizontalAlignment="Left" ClipToBounds="True">
+                    <Grid ToolTip="{x:Static local:EyeLiveView.OverlayHelp}" ToolTipService.IsEnabled="False" x:Name="RightImageGrid">
+                        <Image x:Name="RightImage" Stretch="Uniform" MaxHeight="240" HorizontalAlignment="Left" AutomationProperties.Name="Right eye image"/>
+                        <local:EyeOverlayLayer x:Name="RightOverlay" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="RightNoImage" Text="No image" Style="{StaticResource T.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+                <local:EyeLiveBars x:Name="RightBars" Margin="0,8,0,0"/>
+                <TextBlock x:Name="RightText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Grid x:Name="GazeTile">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="Gaze" Style="{StaticResource T.Strong}" TextWrapping="Wrap"/>
+                <Border Grid.Row="1" Background="{StaticResource B.Input}" BorderBrush="{StaticResource B.Border}" BorderThickness="1" CornerRadius="6" Margin="0,6,0,0"
+                        ToolTip="Shows the model's gaze and the gaze sent.&#10;&#10;Purple: left eye; teal: right eye&#10;Ring: the model's gaze&#10;Dot: the eye's gaze as sent&#10;Dashed ring: this eye borrows the other eye's gaze&#10;White: both eyes combined">
+                    <local:EyeLiveField x:Name="Field" Height="170" AutomationProperties.Name="Gaze field"/>
+                </Border>
+                <TextBlock Grid.Row="2" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,6,0,0">
+                    <Run Text="●" Foreground="{StaticResource B.Accent}"/><Run Text=" left  "/><Run Text="●" Foreground="{StaticResource B.Secondary}"/><Run Text=" right. Ring: model. Dot: sent. White: both."/>
+                </TextBlock>
+                <TextBlock x:Name="View3DTitle" Grid.Row="3" Text="3D view" Style="{StaticResource T.Strong}" Margin="0,12,0,6" Visibility="Collapsed"/>
+                <Border x:Name="View3DBox" Grid.Row="4" Background="{StaticResource B.Input}" BorderBrush="{StaticResource B.Border}" BorderThickness="1"
+                        CornerRadius="6" ClipToBounds="True" Visibility="Collapsed"/>
+            </Grid>
+        </c:Columns>
+        <TextBlock x:Name="BrowNote" Text="{x:Static local:EyeLiveView.BrowsOffNote}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+        <TextBlock x:Name="OverlayText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+
+        <WrapPanel x:Name="GateChips" Margin="0,10,0,0" ToolTip="The outlier gate; a chip lights up when it acts.&#10;&#10;Frames held for confirmation&#10;Gaze rejected for low confidence or eyes that disagree&#10;Gaze marked invalid after holding too long&#10;One-eye lid dips">
+            <Border x:Name="HeldChip" CornerRadius="10" Padding="8,2" Margin="0,0,6,6" Background="{StaticResource B.SurfaceAlt}">
+                <TextBlock x:Name="HeldText" Text="Held 0" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.TextSecondary}"/>
+            </Border>
+            <Border x:Name="RejectedChip" CornerRadius="10" Padding="8,2" Margin="0,0,6,6" Background="{StaticResource B.SurfaceAlt}">
+                <TextBlock x:Name="RejectedText" Text="Rejected 0" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.TextSecondary}"/>
+            </Border>
+            <Border x:Name="InvalidChip" CornerRadius="10" Padding="8,2" Margin="0,0,6,6" Background="{StaticResource B.SurfaceAlt}">
+                <TextBlock x:Name="InvalidText" Text="Gaze invalid 0" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.TextSecondary}"/>
+            </Border>
+            <Border x:Name="LidDipChip" CornerRadius="10" Padding="8,2" Margin="0,0,6,6" Background="{StaticResource B.SurfaceAlt}">
+                <TextBlock x:Name="LidDipText" Text="Lid dips 0" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.TextSecondary}"/>
+            </Border>
+        </WrapPanel>
+        <TextBlock x:Name="RateText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+    </StackPanel>
+</UserControl>

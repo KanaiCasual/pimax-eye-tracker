@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "input_size": 112,
+  "gaze_scale_deg": 20.0,
+  "right_eye_mirrored": true,
+  "exported": "2026-12-12 00:20:12",
+  "metrics": {
+    "gaze_err_deg": 6.0
+  },
+  "train_images": 0
+}

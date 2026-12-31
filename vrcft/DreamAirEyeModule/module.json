@@ -1,0 +1,17 @@
+{
+  "ModuleId": "648fc7bb-9470-42fc-945c-14fac9630765",
+  "LastUpdated": "2026-12-15T00:00:00+00:00",
+  "Version": "1.0.0",
+  "IsLocal": true,
+  "Downloads": 0,
+  "Ratings": 0,
+  "Rating": 0.0,
+  "AuthorName": "KanaiCasual",
+  "ModuleName": "Pimax Eye Tracker",
+  "ModuleDescription": "Eye tracking from Pimax Eye Tracker: gaze, openness, pupils, eye wide and squint, and brows. Supplies the eye slot only, so a mouth module can still supply expressions.",
+  "UsageInstructions": "Start Pimax Eye Tracker and turn on Run the engine. Remove other eye tracking modules (SRanibro, EyeTrackVR, Baballonia eyes) from VRCFaceTracking; only one module can supply eyes.",
+  "DownloadUrl": "",
+  "ModulePageUrl": "",
+  "DllFileName": "DreamAirEyeModule.dll",
+  "FileHash": null
+}

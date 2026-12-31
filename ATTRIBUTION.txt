@@ -1,0 +1,33 @@
+Pimax Eye Tracker
+Copyright (C) 2026 KanaiCasual. Licensed under the GNU General Public License, version 3 (LICENSE).
+Unofficial: not made by or affiliated with Pimax, Tobii, Valve or VRChat.
+
+Dream Air Eye Tracking
+  Copyright (C) 2026 Venti FBT LLC, GPL-3.0. The design base of this app, used with the copyright holder's permission.
+  Parts ported from it are marked in their files: the JPEG decoding, whole-frame preprocessing, the One Euro and eyelid
+  filters, eye fusion, calibration, the recording protocol and session format, the EyeTrackVR mapping and the live view's
+  pupil search. The trainer in tools/dae_eye is based on ideas from it. Comments call it "the original".
+
+Camera reader (PimaxEyeCamera.exe)
+  A separate program that the app starts and reads through a pipe. camera-worker/ holds its open part; the code that signs
+  in to the headset's eye cameras and the code that stops and restarts Pimax's eye runtime are not published. It is not covered by the GPL: Copyright (C) 2026 KanaiCasual; the
+  unmodified file may be used and passed on with this app or builds made from this source.
+
+OpenCV
+  Copyright (C) 2000-2026 the OpenCV contributors, Apache-2.0 (licenses/OpenCV-LICENSE.txt). app/Eye/EyePreprocess.cs holds
+  a C# translation of its INTER_AREA resize (imgproc/src/resize.cpp), changed to 8-bit single-channel images only;
+  app/Eye/EyeSlip.cs and app/Eye/EyeOverlay.cs reimplement its blur, Sobel, morphology and template matching.
+
+Included in the app
+  ONNX Runtime 1.24.4 (Microsoft, MIT); its licence and third-party notices are embedded with it.
+  DirectML 1.15.4 (Microsoft), under Microsoft's licence for the redistributable.
+  System.Memory, System.Buffers, System.Numerics.Vectors, System.Runtime.CompilerServices.Unsafe (Microsoft, MIT).
+  Archivo (The Archivo Project Authors), SIL Open Font License 1.1 (app/Fonts/OFL.txt).
+  eye_outline.onnx: this project's own network, trained on outlines labelled with SAM 2.1 (Meta, Apache-2.0).
+
+Used, not included
+  OpenVR: function-table indices and struct layouts follow Valve's openvr_api.cs (BSD-3-Clause). The app loads SteamVR's own
+  openvr_api.dll.
+  VRCFaceTracking (benaclejames, Apache-2.0): the module links against it when it runs.
+  PyTorch, NumPy, OpenCV and ONNX are downloaded when the user installs the training tools.
+  One Euro Filter: Casiez, Roussel and Vogel, 2012.

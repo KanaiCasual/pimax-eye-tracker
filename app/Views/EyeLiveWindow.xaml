@@ -1,0 +1,14 @@
+<Window x:Class="DreamAirEye.Views.EyeLiveWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Eye tracking live view – Pimax Eye Tracker" Width="780" Height="640" MinWidth="360" MinHeight="320" ShowInTaskbar="True"
+        Background="{StaticResource B.Window}"
+        FontFamily="{StaticResource F.Text}" FontSize="{StaticResource S.Body}" Foreground="{StaticResource B.Text}"
+        Typography.NumeralAlignment="Tabular"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" SnapsToDevicePixels="True">
+    <!-- The Eye page's eye images in their own window (the Live view's Pop out). One at a time; closing it puts the view back.
+         Keep the title fixed: OBS finds a WPF window again by its exact title (its window class is new on every start). -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ContentControl x:Name="Host" Margin="20,16,20,20" Focusable="False"/>
+    </ScrollViewer>
+</Window>

@@ -1,0 +1,351 @@
+<UserControl x:Class="DreamAirEye.Views.EyeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DreamAirEye.Controls"
+             xmlns:v="clr-namespace:DreamAirEye.Views">
+    <!-- The Eye page, three tabs (one panel each, EyeView.ShowTab; the tab strip is in MainWindow's header), most used first:
+         Everyday: Eye tracking, Calibrate, Live view, Status, Advanced (eyelid response, IPD, data folder).
+         Record and train: Record and train, Check, One part at a time, Improve the next training, Model.
+         Games and VRChat: where the gaze goes.
+         DataContext is AppModel; the parts over the engine (EyeHost) get it as their DataContext in code. -->
+    <DockPanel>
+    <!-- A session that runs keeps its notice, with Stop and Continue, up here in sight on every tab (PlaceNotice). -->
+    <ContentControl x:Name="RunningSession" DockPanel.Dock="Top" Margin="32,8,32,0" Focusable="False"/>
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="32,4,32,48">
+            <StackPanel x:Name="EverydayTab">
+                <!-- The engine and its cameras. For a headset it cannot use, the connection note says so. -->
+                <Expander Style="{StaticResource Section}" Header="Eye tracking" IsExpanded="True" BorderThickness="0">
+                    <StackPanel>
+                        <!-- Shown for the headsets the engine supports (EyeHost.Supported). -->
+                        <c:SettingRow x:Name="RunRow" Label="Run the engine" Description="Starts now, and each time the app opens while on."
+                                      Visibility="{Binding Supported, Converter={StaticResource Visible}}"
+                                      ToolTip="Runs the eye tracking engine without SteamVR or a game.&#10;&#10;Reads the EyeChip cameras in the background&#10;Turn this off to release the cameras">
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoStart}" AutomationProperties.Name="Run the engine"/>
+                        </c:SettingRow>
+                        <!-- Right under the run switch: opens the cameras again when they stopped (another program took them, the headset was replugged). -->
+                        <c:SettingRow x:Name="ReconnectRow" Label="Reconnect the eye cameras" Description="Opens the cameras again without restarting the app"
+                                      Visibility="{Binding Supported, Converter={StaticResource Visible}}"
+                                      ToolTip="Opens the eye cameras again without restarting the app.&#10;&#10;Stops and starts the eye tracking engine&#10;Closes Broken Eye and Pimax's eye runtime if they hold the cameras&#10;Asks for the Windows administrator prompt only when one of them does&#10;Then connects by itself&#10;Not while a recording or calibration runs">
+                            <Button Content="Reconnect" Click="OnReconnect" IsEnabled="{Binding CanReconnect}" AutomationProperties.Name="Reconnect the eye cameras"/>
+                        </c:SettingRow>
+                        <!-- Why the cameras are not connected (another program holds them, the prompt was declined, ...), next to the button that fixes it. -->
+                        <TextBlock x:Name="ConnectionNote" Text="{Binding StateDetail}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Visibility="{Binding StateDetail, Converter={StaticResource Visible}}"/>
+                    </StackPanel>
+                </Expander>
+
+                <!-- The engine's own calibration of your eyes, the quick ones first. -->
+                <Expander Style="{StaticResource Section}" Header="Calibrate" IsExpanded="True"
+                          ToolTip="Calibration teaches the engine your eyes: where you look, open, closed and winks.&#10;&#10;Dots show in the headset through SteamVR&#10;Continue with Enter or A on the controller, or Continue here">
+                    <StackPanel>
+                        <!-- One click each, the ones pressed most first; the descriptions and "Last done" of Recentre and Set wide neutral come from
+                             EyeTraining.Sections (code). -->
+                        <StackPanel x:Name="QuickPart" Visibility="{Binding Available, Converter={StaticResource Visible}}">
+                            <c:SettingRow x:Name="RecentreRow" Label="Recentre gaze"
+                                          ToolTip="For gaze that sits off to one side after the headset moved. Keeps the rest of the calibration.">
+                                <Button Content="Recentre" Click="OnRecentre" IsEnabled="{Binding CanStartSection}" AutomationProperties.Name="Recentre gaze"/>
+                            </c:SettingRow>
+                            <c:SettingRow Label="Quick calibration" Description="About 15 seconds in the headset, for gaze that is clearly off."
+                                          ToolTip="Fits calibration.json from five dots.&#10;&#10;Five dots, then close your eyes&#10;Keep gaze aligned handles small shifts after putting the headset on&#10;Applies at once&#10;Starts on Enter or A on the controller, or Continue here">
+                                <Button Content="Quick calibrate" Click="OnQuickCalibrate" IsEnabled="{Binding CanQuickCalibrate}" AutomationProperties.Name="Quick calibration"/>
+                            </c:SettingRow>
+                            <c:SettingRow x:Name="NeutralRow" Label="Set wide neutral"
+                                          ToolTip="For eyes that read as wide or squinting while relaxed.">
+                                <Button Content="Set" Click="OnSetNeutral" IsEnabled="{Binding CanStartSection}" AutomationProperties.Name="Set wide neutral"/>
+                            </c:SettingRow>
+                            <c:SettingRow Label="Keep gaze aligned" Description="After you take the headset off and put it back on, the gaze is brought back by itself within about 30 s."
+                                          ToolTip="Keeps your gaze aligned after you put the headset back on.&#10;&#10;Learns your average gaze for 2 minutes after a Recentre or quick calibration&#10;After 8 s or more without eyes, shifts the gaze (up to 5°) to match&#10;Then keeps following slow slip&#10;Recentre or quick calibration resets it">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoAlign}" AutomationProperties.Name="Keep gaze aligned"/>
+                            </c:SettingRow>
+                            <c:SettingRow Label="Follow headset slips" Description="When the headset slips on your face, each eye's picture moves with it, so the gaze stays accurate."
+                                          ToolTip="Follows headset slips by moving the part of the picture the model reads.&#10;&#10;Compares each camera with where your eyes sat in training or at calibration&#10;Checks about twice a second; moves up to 40 px&#10;Needs a model made with the app's trainer">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SlipFollow}" AutomationProperties.Name="Follow headset slips"/>
+                            </c:SettingRow>
+                            <!-- What the slip followers do now (EyeTraining.SlipText); always while following. -->
+                            <TextBlock x:Name="SlipState" Text="{Binding SlipText}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                       Visibility="{Binding SlipText, Converter={StaticResource Visible}}"/>
+                        </StackPanel>
+
+                        <!-- The calibration under way (EyeTraining.SessionText); above the tabs while it runs (PlaceNotice). -->
+                        <ContentControl x:Name="CalibrateSession" Focusable="False">
+                            <Border x:Name="SessionNotice" Style="{StaticResource Notice}" Margin="0,4,0,6" Visibility="{Binding SessionText, Converter={StaticResource Visible}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Stop" Click="OnStopSession" Margin="8,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding SessionRunning, Converter={StaticResource Visible}}" AutomationProperties.Name="Stop the recording or quick calibration"/>
+                                    <Button DockPanel.Dock="Right" Content="Pause" Click="OnPauseSession" Margin="8,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding SessionCanPause, Converter={StaticResource Visible}}" AutomationProperties.Name="Pause the recording or quick calibration"/>
+                                    <Button DockPanel.Dock="Right" Content="Continue" Click="OnContinueSession" Margin="8,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding SessionWaiting, Converter={StaticResource Visible}}" AutomationProperties.Name="Continue the recording or quick calibration"/>
+                                    <TextBlock x:Name="SessionState" Text="{Binding SessionText}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                        </ContentControl>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Live view: the engine's gaze, or the eye images it works on (EyeLiveView), which Pop out moves into their own window. -->
+                <Expander Style="{StaticResource Section}" Header="Live view" IsExpanded="True">
+                    <StackPanel>
+                        <WrapPanel Margin="0,2,0,0">
+                            <Border Style="{StaticResource SegmentBar}" Margin="0,0,8,6">
+                                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Live view">
+                                    <RadioButton x:Name="GazeTab" Style="{StaticResource SegmentItem}" Content="Gaze" IsChecked="True" Checked="OnLiveTab"
+                                                 ToolTip="Where the engine sees you look, live." AutomationProperties.Name="Show the live gaze"/>
+                                    <RadioButton x:Name="ImagesTab" Style="{StaticResource SegmentItem}" Content="Eye images" Checked="OnLiveTab"
+                                                 ToolTip="The eye images the engine works on and what it makes of them, live." AutomationProperties.Name="Show the live view"/>
+                                </StackPanel>
+                            </Border>
+                            <Button x:Name="LivePopOut" Style="{StaticResource Compact}" Content="Pop out" Click="OnPopOut" Visibility="Collapsed" Margin="0,0,0,6" VerticalAlignment="Center"
+                                    ToolTip="Opens the eye images in their own window. Closing the window brings them back here." AutomationProperties.Name="Open the live view in its own window"/>
+                        </WrapPanel>
+                        <StackPanel x:Name="GazePane">
+                            <TextBlock x:Name="GazeState" Style="{StaticResource BigValue}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="GazeSub" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <v:GazePlot x:Name="Plot" Height="250" Margin="0,14,0,0" AutomationProperties.Name="Live gaze position"
+                                        ToolTip="Shows where the engine sees you look.&#10;&#10;Move your eyes left, right, up and down&#10;The ring marks the centre only"/>
+                            <!-- c:Columns: two readouts side by side; one per line in a narrow column. -->
+                            <c:Columns MaxColumns="2" MinColumnWidth="80" Gap="16" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Updates per second" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="Rate" Style="{StaticResource MidValue}"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Last update" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock Style="{StaticResource MidValue}"><Run x:Name="Age"/><Run x:Name="AgeUnit" Style="{StaticResource ValueUnit}"/></TextBlock>
+                                </StackPanel>
+                            </c:Columns>
+                            <Expander Style="{StaticResource Section}" Header="Details" BorderThickness="0" Margin="0,8,0,0">
+                                <TextBlock x:Name="Stats" Style="{StaticResource T.Mono}" TextWrapping="Wrap"/>
+                            </Expander>
+                        </StackPanel>
+                        <StackPanel x:Name="ImagesPane" Visibility="Collapsed">
+                            <TextBlock x:Name="LiveAway" Text="The eye images are open in their own window." Style="{StaticResource T.Caption}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0"/>
+                            <ContentControl x:Name="LiveHost" Focusable="False" Visibility="Collapsed" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <!-- One block, bound to EyeHost; the headset prompts' line to HeadsetOverlays. -->
+                <Expander Style="{StaticResource Section}" Header="Status" IsExpanded="True">
+                    <StackPanel x:Name="StatusPart">
+                        <Border Style="{StaticResource NowRow}"><c:NowRowPanel>
+                            <TextBlock x:Name="EngineState" DockPanel.Dock="Right" Text="{Binding StateText}" Style="{StaticResource T.Strong}" TextAlignment="Right" TextWrapping="Wrap"/>
+                            <TextBlock Text="Engine" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}"/>
+                        </c:NowRowPanel></Border>
+                        <Border Style="{StaticResource NowRow}"><c:NowRowPanel>
+                            <TextBlock x:Name="StreamFps" DockPanel.Dock="Right" Text="{Binding FpsText}" Style="{StaticResource T.Body}" TextAlignment="Right" TextWrapping="Wrap"/>
+                            <TextBlock Text="Cameras, left / right" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}"/>
+                        </c:NowRowPanel></Border>
+                        <Border Style="{StaticResource NowRow}"><c:NowRowPanel>
+                            <TextBlock x:Name="InferMs" DockPanel.Dock="Right" Text="{Binding InferText}" Style="{StaticResource T.Body}" TextAlignment="Right" TextWrapping="Wrap"/>
+                            <TextBlock Text="Inference" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}"/>
+                        </c:NowRowPanel></Border>
+                        <Border Style="{StaticResource NowRow}"><c:NowRowPanel>
+                            <TextBlock x:Name="ModelState" DockPanel.Dock="Right" Text="{Binding ModelText}" Style="{StaticResource T.Body}" TextAlignment="Right" TextWrapping="Wrap"/>
+                            <TextBlock Text="Model file" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}"/>
+                        </c:NowRowPanel></Border>
+                        <Border Style="{StaticResource NowRow}"><c:NowRowPanel>
+                            <TextBlock x:Name="ModuleState" DockPanel.Dock="Right" Text="{Binding ModuleTitle}" Style="{StaticResource T.Body}" TextAlignment="Right" TextWrapping="Wrap"/>
+                            <TextBlock Text="VRCFaceTracking module" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}"/>
+                        </c:NowRowPanel></Border>
+                        <Border Style="{StaticResource NowRow}"><c:NowRowPanel>
+                            <TextBlock x:Name="PromptState" DockPanel.Dock="Right" Style="{StaticResource T.Body}" TextAlignment="Right" TextWrapping="Wrap"/>
+                            <TextBlock Text="Headset prompts" Style="{StaticResource T.Body}" Foreground="{StaticResource B.TextSecondary}"/>
+                        </c:NowRowPanel></Border>
+                        <!-- The headset. Without an engine for it, the connection note on the first section already says so: no second copy here. -->
+                        <StackPanel x:Name="SourcePart">
+                            <c:SettingRow Label="Headset">
+                                <c:SettingRow.Style>
+                                    <Style TargetType="c:SettingRow" BasedOn="{StaticResource {x:Type c:SettingRow}}">
+                                        <Setter Property="Description" Value="{Binding EngineText}"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Supported}" Value="False"><Setter Property="Description" Value=""/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </c:SettingRow.Style>
+                                <TextBlock x:Name="HeadsetValue" Style="{StaticResource T.Body}" TextWrapping="Wrap" TextAlignment="Right"/>
+                            </c:SettingRow>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,6,0,0"><Run Text="Rejected frames: " Foreground="{StaticResource B.TextSecondary}"/><Run x:Name="GateCounters" Text="{Binding GateText, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Set once. -->
+                <Expander Style="{StaticResource Section}" Header="Advanced" IsExpanded="False">
+                    <StackPanel>
+                        <StackPanel x:Name="LidPart" Visibility="{Binding Available, Converter={StaticResource Visible}}">
+                            <TextBlock Text="Eyelid response" Style="{StaticResource T.Strong}" Margin="0,0,0,2"/>
+                            <!-- Live eyelid response (EyeLidRanges): the user's own closed / open / wide points, off by default. -->
+                            <ContentControl x:Name="LidRangesHost" Focusable="False" Margin="0,0,0,14"/>
+                        </StackPanel>
+                        <c:SettingRow x:Name="IpdRow" Label="IPD without SteamVR" Description="While SteamVR runs, its IPD is used instead."
+                                      ToolTip="Recording, calibration and training place the dots for your IPD. SteamVR's measured IPD is used while it runs; this one otherwise.">
+                            <!-- The box and its unit in one field. -->
+                            <Border Width="100" CornerRadius="8" BorderThickness="1" Background="{StaticResource B.Surface}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="{StaticResource B.BorderStrong}"/>
+                                        <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{StaticResource B.Accent}"/></Trigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="mm" Margin="0,0,8,0" FontSize="{StaticResource S.Caption}" Foreground="{StaticResource B.TextSecondary}"
+                                               VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    <TextBox x:Name="IpdBox" TextAlignment="Right" Background="Transparent" BorderThickness="0" Padding="4,4,2,4" MinHeight="30"
+                                             Text="{Binding IpdText, UpdateSourceTrigger=LostFocus}" ToolTip="50 to 80 mm" AutomationProperties.Name="IPD without SteamVR"/>
+                                </DockPanel>
+                            </Border>
+                        </c:SettingRow>
+                        <c:SettingRow x:Name="DataRow" Label="Data folder"
+                                      ToolTip="The model, calibration, recordings, training tools and the log (app.log).">
+                            <Button Content="Open" Click="OnOpenData" AutomationProperties.Name="Open the data folder"/>
+                        </c:SettingRow>
+                        <!-- About: the version and the credit. -->
+                        <TextBlock x:Name="AboutText" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+
+            <!-- Recordings, the training tools, training, checks, pupil marks, the camera crop and the model (EyeHost, EyeHost.Training in EyeTrainer.cs). -->
+            <StackPanel x:Name="TrainingTab" Visibility="Collapsed">
+                <Expander Style="{StaticResource Section}" Header="Record and train" IsExpanded="True" BorderThickness="0">
+                    <StackPanel x:Name="ModelPart">
+                        <TextBlock Text="{Binding Training.RecordingsText}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Visibility="{Binding Training.Available, Converter={StaticResource Hidden}}"/>
+                        <StackPanel DataContext="{Binding Training}" Visibility="{Binding Available, Converter={StaticResource Visible}}">
+                            <c:SettingRow Label="Recordings" Description="{Binding RecordingsText}"
+                                          ToolTip="Records training data in the headset, about 16 minutes.&#10;&#10;Spoken prompts and beeps over dots fixed to the headset&#10;Look at dots, follow moving and jumping dots, push the headset&#10;Close, half-close, wink, squint, widen, smile, laugh, move eyebrows&#10;Starts and continues only on Enter or A on the controller (or Continue here)&#10;Backspace, Esc or B pauses; once more ends it&#10;A top-up (about 3 minutes) practises what the model is worst at">
+                                <WrapPanel HorizontalAlignment="Right">
+                                    <Button Content="Record session" Click="OnRecord" IsEnabled="{Binding CanRecord}" Margin="0,0,8,0" AutomationProperties.Name="Record an eye tracking session"/>
+                                    <Button Content="Refresh" Click="OnRefresh" IsEnabled="{Binding CanRefresh}" Margin="0,0,8,0" AutomationProperties.Name="Record a refresh session"
+                                            ToolTipService.ShowOnDisabled="True"
+                                            ToolTip="A short recording for how the headset sits now.&#10;&#10;About 3 minutes&#10;For a different fit, a new cushion or strap&#10;Adds to your recordings; train afterwards&#10;Needs a full recording first"/>
+                                    <Button Content="Top-up" Click="OnTopUp" IsEnabled="{Binding CanRecord}" Margin="0,0,8,0" AutomationProperties.Name="Record a top-up session"/>
+                                    <Button Content="Manage…" Click="OnManageRecordings" AutomationProperties.Name="Manage recordings"
+                                            ToolTip="Lists the recordings and calibration sections.&#10;&#10;Delete any that went wrong before training again"/>
+                                </WrapPanel>
+                            </c:SettingRow>
+                            <ContentControl x:Name="TrainingSession" Focusable="False"/>
+                            <!-- Record, then train. Until the training tools are downloaded, their row is above Training (PlaceTools). -->
+                            <StackPanel x:Name="TrainingRows">
+                                <c:SettingRow Label="Training" Description="{Binding TrainText}"
+                                              ToolTip="Trains the model on your recordings.&#10;&#10;The running engine switches to the new model by itself&#10;Only if it scores better">
+                                    <Button Content="{Binding TrainButtonText}" Click="OnTrain" IsEnabled="{Binding CanTrain}" AutomationProperties.Name="Train or stop training"/>
+                                </c:SettingRow>
+                                <ProgressBar Value="{Binding TrainFraction, Mode=OneWay}" Maximum="1" Height="6" Margin="0,0,0,6" Visibility="{Binding Training, Converter={StaticResource Visible}}"/>
+                                <c:SettingRow x:Name="ToolsRow" Label="Training tools" Description="{Binding ToolsText}"
+                                              ToolTip="Python and PyTorch for training.&#10;&#10;Downloaded once into PimaxEyeTracker\eye\toolchain&#10;About 5–6 GB with an NVIDIA graphics card">
+                                    <Button Content="{Binding ToolsButtonText}" Click="OnGetTools" AutomationProperties.Name="Get the training tools"/>
+                                </c:SettingRow>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <StackPanel x:Name="TrainingCards" Visibility="{Binding Available, Converter={StaticResource Visible}}">
+                    <!-- The check report: a check needs a trained model. -->
+                    <Expander Style="{StaticResource Section}" Header="Check" IsExpanded="True">
+                        <v:EyeCalibrationSections x:Name="CheckReport" Part="Report" ShowSessionNotice="False" Margin="0,0,0,8"/>
+                    </Expander>
+
+                    <!-- The recording categories, each a quick training on its own: the full session and the notice are on the first section. -->
+                    <Expander Style="{StaticResource Section}" Header="One part at a time" Tag="Record and train a single part" IsExpanded="False">
+                        <v:EyeCalibrationSections x:Name="CalibrationSections" Part="Parts" ShowSessionNotice="False" Margin="0,0,0,8"/>
+                    </Expander>
+
+                    <Expander Style="{StaticResource Section}" Header="Improve the next training" IsExpanded="True">
+                        <StackPanel>
+                            <!-- Mark your pupils (PupilMarkerWindow): the user's own pupil marks in a recording, for the next training. -->
+                            <c:SettingRow Label="Mark your pupils" Description="Click your pupil in frames of a recording. The next training learns from your marks."
+                                          ToolTip="Mark the pupil on recording frames, one at a time.&#10;&#10;Click the pupil centre (drag out to the iris edge), or say closed or not visible&#10;Marks are saved with the recording&#10;Train again to use them">
+                                <Button Content="Mark pupils…" Click="OnMarkPupils" AutomationProperties.Name="Mark your pupils"/>
+                            </c:SettingRow>
+                            <!-- Camera crop (EyeCropWindow): which part of each camera image the next training learns from (config.json model.crop). -->
+                            <c:SettingRow Label="Camera crop" Description="Which part of each camera image the model learns from. Used from the next training."
+                                          ToolTip="Shows both cameras with the crop of the model running now.&#10;&#10;Choose the next training's crop&#10;Automatic (the trainer picks), the whole image, or your own rectangle per eye">
+                                <Button Content="Camera crop…" Click="OnCameraCrop" AutomationProperties.Name="Choose the camera crop"/>
+                            </c:SettingRow>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+
+                <!-- The model; starting over. -->
+                <Expander x:Name="ModelsSection" Style="{StaticResource Section}" Header="Model" IsExpanded="True"
+                          Visibility="{Binding Supported, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <c:SettingRow Label="Model" Description="{Binding Training.ScoreText}" Visibility="{Binding CanImport, Converter={StaticResource Visible}}" AutomationProperties.Name="Model"
+                                      ToolTip="The current model's scores.&#10;&#10;Import copies model.onnx, model_meta.json and calibration.json from a folder&#10;They go into the app's own folder&#10;The running engine picks the new model up by itself">
+                            <Button Content="Import model folder…" Click="OnImport" IsEnabled="{Binding CanImport}" AutomationProperties.Name="Import model folder"/>
+                        </c:SettingRow>
+                        <TextBlock Text="{Binding Training.ModelOriginText}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Visibility="{Binding Training.ModelOriginText, Converter={StaticResource Visible}}"/>
+                        <Border x:Name="ModelResultBox" Style="{StaticResource Notice}" Margin="0,6,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="ModelResultText" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                        </Border>
+                        <!-- Start over: deletes the model, checkpoints, recordings and calibration (EyeTraining.ResetAll); asks first. -->
+                        <Button DataContext="{Binding Training}" Visibility="{Binding Available, Converter={StaticResource Visible}}" IsEnabled="{Binding CanReset}"
+                                Content="Delete model and recordings…" Foreground="{StaticResource B.Danger}" Click="OnReset" Margin="0,14,0,0"
+                                ToolTip="Starts over: deletes the model and all its recordings.&#10;&#10;Settings stay&#10;Asks first&#10;Not while a recording, calibration or training runs"
+                                ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Delete model and recordings">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ResetLink}">
+                                    <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+
+            <!-- The app's VRCFaceTracking module and its shared memory, eyebrows, pupil size, and EyeTrackVR OSC. -->
+            <StackPanel x:Name="OutputsTab" Visibility="Collapsed">
+                <Expander Style="{StaticResource Section}" Header="Games and VRChat" IsExpanded="True" BorderThickness="0">
+                    <StackPanel x:Name="ModulePart" Visibility="{Binding Supported, Converter={StaticResource Visible}}">
+                        <c:SettingRow Label="Send to VRCFaceTracking" Description="Shared memory the app's VRCFaceTracking module reads."
+                                      ToolTip="The engine writes your gaze, eyelids, pupils and (with Send eyebrows) brows to shared memory (Local\DreamAirEye1), where the Pimax Eye Tracker module in VRCFaceTracking reads them. Restarts the engine.">
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SendVrcft}" AutomationProperties.Name="Send to VRCFaceTracking"/>
+                        </c:SettingRow>
+                        <c:SettingRow Label="VRCFaceTracking module" Description="{Binding ModuleDetail}" AutomationProperties.Name="VRCFaceTracking module"
+                                      ToolTip="The app's own VRCFaceTracking module.&#10;&#10;It supplies eyes only&#10;A mouth module such as Baballonia keeps your expressions">
+                            <Button Content="{Binding ModuleButtonText}" Click="OnInstallModule" AutomationProperties.Name="Install the VRCFaceTracking module"/>
+                        </c:SettingRow>
+                        <Border Style="{StaticResource Notice}" Margin="0,6,0,6" Visibility="{Binding OtherModulesText, Converter={StaticResource Visible}}">
+                            <StackPanel>
+                                <TextBlock Text="Other eye modules in VRCFaceTracking" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="OtherModules" Text="{Binding OtherModulesText}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <!-- Shown while Baballonia's BabbleConfig.json has IsEyeSupported on (VrcftModule.BabbleConfigClaimingEyes); only on the user's click. -->
+                                <Button x:Name="BabbleMouthOnly" Content="Make Baballonia mouth only" Click="OnBabbleMouthOnly" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                        ToolTip="Turns Baballonia's eye tracking off, so the app supplies the eyes.&#10;&#10;Edits its BabbleConfig.json; a copy is kept as BabbleConfig.json.bak&#10;Baballonia keeps supplying your mouth&#10;Close VRCFaceTracking first"
+                                        AutomationProperties.Name="Make Baballonia mouth only"/>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="ModuleResultBox" Style="{StaticResource Notice}" Margin="0,6,0,6" Visibility="Collapsed">
+                            <TextBlock x:Name="ModuleResultText" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                        </Border>
+                        <!-- Send eyebrows (config.json live.brow_gain 1 or 0), applied to the running engine at once; the description ends with
+                             the current model's eyebrow error on its test recording (EyeHost.BrowText). -->
+                        <c:SettingRow x:Name="BrowRow" Label="Send eyebrows" Description="{Binding BrowText}"
+                                      ToolTip="Sends eyebrow raise and lower to VRCFaceTracking with your eyes.&#10;&#10;Needs a model trained on a recording with the eyebrow prompts&#10;The cameras see your upper eyelids and the skin under your brows&#10;Error: average miss on a recording the model did not learn from&#10;The live view's Brow bars show the model's reading either way&#10;Applies at once"
+                                      AutomationProperties.Name="Send eyebrows">
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SendBrows}" AutomationProperties.Name="Send eyebrows"/>
+                        </c:SettingRow>
+                        <!-- Send pupil size (config.json live.pupils), applied to the running engine at once. -->
+                        <c:SettingRow x:Name="PupilRow" Label="Send pupil size" Description="{Binding PupilText}"
+                                      ToolTip="Sends each pupil's width to VRCFaceTracking with your eyes.&#10;&#10;Pupil width over iris width in the camera picture&#10;Measured a few times a second while the eye is open, not squinting&#10;Needs no training"
+                                      AutomationProperties.Name="Send pupil size">
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SendPupils}" AutomationProperties.Name="Send pupil size"/>
+                        </c:SettingRow>
+                        <c:SettingRow Label="Send EyeTrackVR OSC" Description="For apps that take EyeTrackVR's OSC parameters, on this PC."
+                                      ToolTip="Sends /avatar/parameters/v2/… (EyeTrackVR's v2 parameters) as OSC to 127.0.0.1 on the port on the right. Restarts the engine.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="EtvrPortBox" Width="72" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                                         Text="{Binding EtvrPortText, UpdateSourceTrigger=LostFocus}" ToolTip="Port, 1024 to 65535" AutomationProperties.Name="EyeTrackVR OSC port"/>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SendEtvr}" VerticalAlignment="Center" AutomationProperties.Name="Send EyeTrackVR OSC"/>
+                            </StackPanel>
+                        </c:SettingRow>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+    </DockPanel>
+</UserControl>
